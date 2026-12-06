@@ -6,6 +6,11 @@ permissions:
   contents: write
   packages: write
   id-token: write
+  # The shared release workflow opens the version-bump pull request itself
+  # and waits for it to merge; a called workflow cannot hold a permission
+  # its caller withheld, and the missing grant failed every dispatch at
+  # startup.
+  pull-requests: write
 
 on:
   workflow_dispatch:
@@ -24,5 +29,7 @@ jobs:
     with:
       next_version: ${{ github.event.inputs.next_version }}
     secrets:
-      rubygems-api-key: ${{ secrets.OMNIZIP_CI_RUBYGEMS_API_KEY }}
+      # Trusted Publishing (OIDC) is the publish path (metanorma/ci#416):
+      # the API-key secret is gone from the org, and a `secrets:` mapping
+      # that names an undefined secret fails the dispatch at startup.
       pat_token: ${{ secrets.GITHUB_TOKEN }}
