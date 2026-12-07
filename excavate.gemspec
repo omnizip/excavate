@@ -30,9 +30,13 @@ Gem::Specification.new do |spec|
   spec.executables   = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "cabriolet", "~> 0.2.4"
-  spec.add_dependency "omnizip", "~> 0.3.11"
-  spec.add_dependency "thor", "~> 1.0"
+  spec.add_dependency "cabriolet", "~> 0.3.1"
+  # The load-order fix in 29a1192 (require the omnizip entry point rather
+  # than reaching into omnizip/formats/cpio) only works against omnizip
+  # 0.3.10+, where the per-format register! side effects were removed. The
+  # line moved to 0.4 so excavate tracks the current omnizip line.
+  spec.add_dependency "omnizip", "~> 0.4.15"
+  spec.add_dependency "thor", "~> 1.5.0"
 
   spec.metadata["rubygems_mfa_required"] = "true"
 end
