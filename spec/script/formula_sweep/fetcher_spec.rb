@@ -20,16 +20,17 @@ RSpec.describe FormulaSweep::Fetcher, :aggregate_failures do
   end
   let(:url) { file_url }
   let(:resource) do
-    { "urls" => [url], "sha256" => checksum, "file_size" => contents.bytesize }
+    { "urls" => [url], "sha256" => checksum, "file_size" => contents.bytesize,
+      "name" => "archive.zip" }
   end
 
   before { File.binwrite(source, contents) }
   after { FileUtils.remove_entry(directory) }
 
-  it "downloads an archive into the checksum cache" do
+  it "downloads an archive into the checksum cache under its resource name" do
     result = fetcher.fetch(resource)
 
-    expect(result.path).to eq(File.join(cache_dir, checksum))
+    expect(result.path).to eq(File.join(cache_dir, checksum, "archive.zip"))
     expect(File.binread(result.path)).to eq(contents)
     expect(result.errors).to be_empty
     expect(result.skipped).to be(false)
@@ -161,7 +162,8 @@ RSpec.describe FormulaSweep::Fetcher, :aggregate_failures do
     it "accepts any listed checksum and caches under the first" do
       result = fetcher.fetch(resource)
 
-      expect(result.path).to eq(File.join(cache_dir, other_checksum))
+      expect(result.path)
+        .to eq(File.join(cache_dir, other_checksum, "archive.zip"))
       expect(File.binread(result.path)).to eq(contents)
       expect(result.errors).to be_empty
     end

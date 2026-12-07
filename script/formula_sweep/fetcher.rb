@@ -35,13 +35,28 @@ module FormulaSweep
 
     def fetch_archive(resource, checksums)
       FileUtils.mkdir_p(@cache_dir)
-      path = File.join(@cache_dir, checksums.first)
+      path = cache_path(resource, checksums)
       if File.file?(path) && checksums.include?(Digest::SHA256.file(path).hexdigest)
         return Result.new(path: path, errors: {}, skipped: false)
       end
 
       FileUtils.rm_f(path)
       fetch_urls(Array(value(resource, :urls)), path, checksums)
+    end
+
+    # Cache under "<sha>/<resource name>": Excavate yields a non-archive
+    # file under its own basename, and Fontist downloads under the
+    # resource's original name, so the name has to survive the cache for
+    # the sweep to see exactly what Fontist sees. A flat "<sha>" file from
+    # the earlier layout is still reused where it already exists (once the
+    # nested layout is in place, "<sha>" is a directory, not a cache file).
+    def cache_path(resource, checksums)
+      flat = File.join(@cache_dir, checksums.first)
+      name = File.basename(value(resource, :name).to_s)
+      return flat if name.empty? || name == "." || name.start_with?(".")
+      return flat if File.file?(flat)
+
+      File.join(flat, name)
     end
 
     def checksums_for(resource)
@@ -80,6 +95,7 @@ module FormulaSweep
           raise IOError, "SHA256 mismatch: got #{actual}"
         end
 
+        FileUtils.mkdir_p(File.dirname(path))
         File.rename(file.path, path)
       end
     end

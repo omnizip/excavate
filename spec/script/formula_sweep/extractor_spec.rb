@@ -1,0 +1,29 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+require "tmpdir"
+require_relative "../../../script/formula_sweep/extractor"
+
+RSpec.describe FormulaSweep::Extractor, :aggregate_failures do
+  it "counts a bare font file that Excavate passes through unchanged" do
+    Dir.mktmpdir("formula-extractor") do |dir|
+      path = File.join(dir, "I.Ming-8.10.ttf")
+      File.binwrite(path, "\x00\x01\x00\x00not-really-a-font".b)
+
+      outcome = described_class.new(path).outcome
+
+      expect(outcome.file_count).to eq(1)
+      expect(outcome.fonts).to eq(["I.Ming-8.10.ttf"])
+      expect(outcome.residual_archives).to be_empty
+    end
+  end
+
+  it "counts macOS data-fork fonts (.dfont)" do
+    Dir.mktmpdir("formula-extractor") do |dir|
+      path = File.join(dir, "Charcoal.dfont")
+      File.binwrite(path, "\x00\x01\x00\x00not-really-a-font".b)
+
+      expect(described_class.new(path).outcome.fonts).to eq(["Charcoal.dfont"])
+    end
+  end
+end
