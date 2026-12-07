@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "omnizip"
 require "tmpdir"
 require_relative "../../../script/formula_sweep/extractor"
 
