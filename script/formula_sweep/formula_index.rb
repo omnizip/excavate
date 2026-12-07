@@ -77,14 +77,26 @@ module FormulaSweep
     end
 
     def expected_fonts(data)
-      names = style_fonts(data) + collection_fonts(data)
-      names.compact.map { |font| File.basename(font.to_s) }
-        .reject(&:empty?).uniq
+      names = style_fonts(data) + style_source_fonts(data) +
+        collection_fonts(data)
+      names.compact.map do |font|
+        File.basename(font.to_s)
+      end.reject(&:empty?).uniq
     end
 
     def style_fonts(data)
       Array(data["fonts"]).flat_map do |font|
         Array(font["styles"]).map { |style| style["font"] }
+      end
+    end
+
+    # Installers often store a font under an internal name that only the
+    # formula's source_font maps to the published file (Office langpacks:
+    # ARBSQDTP.TTF_0002_1025 -> ARBSQDTP.ttf). A hit on either side of
+    # the mapping means the resource carries the font.
+    def style_source_fonts(data)
+      Array(data["fonts"]).flat_map do |font|
+        Array(font["styles"]).map { |style| style["source_font"] }
       end
     end
 

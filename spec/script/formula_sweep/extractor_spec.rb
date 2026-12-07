@@ -28,6 +28,20 @@ RSpec.describe FormulaSweep::Extractor, :aggregate_failures do
     end
   end
 
+  it "counts fonts carrying MSI internal-name suffixes" do
+    Dir.mktmpdir("formula-extractor") do |dir|
+      zip_path = File.join(dir, "langpack.exe")
+      writer = Omnizip::Formats::Zip::Writer.new(zip_path)
+      writer.add_data("ARBSQDTP.TTF_0002_1025",
+                      Array.new(16, 0x00).pack("C*"))
+      writer.write
+
+      outcome = described_class.new(zip_path).outcome
+
+      expect(outcome.fonts).to eq(["ARBSQDTP.TTF_0002_1025"])
+    end
+  end
+
   it "does not count a bare PE file as a leftover archive" do
     Dir.mktmpdir("formula-extractor") do |dir|
       zip_path = File.join(dir, "installer.zip")
