@@ -78,8 +78,10 @@ module FormulaSweep
 
     def expected_fonts(data)
       names = style_fonts(data) + style_source_fonts(data) +
-              collection_fonts(data)
-      names.compact.map { |font| File.basename(font.to_s) }.reject(&:empty?).uniq
+        collection_fonts(data)
+      names.compact.map do |font|
+        File.basename(font.to_s)
+      end.reject(&:empty?).uniq
     end
 
     def style_fonts(data)
