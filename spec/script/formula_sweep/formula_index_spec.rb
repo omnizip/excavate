@@ -9,7 +9,7 @@ RSpec.describe FormulaSweep::FormulaIndex do
 
   let(:formulas_dir) do
     Dir.mktmpdir("formula-index").tap do |dir|
-      File.write(File.join(dir, "arabic.yml"), formula)
+      File.write(File.join(dir, "arabic.yml"), formula + collection)
     end
   end
 
@@ -29,6 +29,8 @@ RSpec.describe FormulaSweep::FormulaIndex do
           source_font: ARABTYPE.TTF_0002_1025
     YAML
   end
+
+  let(:collection) { "" }
 
   let(:sha) { "a" * 64 }
 
@@ -52,5 +54,26 @@ RSpec.describe FormulaSweep::FormulaIndex do
 
     expect(resource.missing_fonts([])).to eq(["arabtype.ttf"])
     expect(resource.missing_fonts(["unrelated.ttf"])).to eq(["arabtype.ttf"])
+  end
+
+  context "with a font collection" do
+    let(:collection) do
+      <<~YAML
+        font_collections:
+        - filename: HGRGE.ttc
+          source_filename: HGRGE.TTC_1041
+          fonts:
+          - name: HGGothicE
+      YAML
+    end
+
+    it "maps the collection through its source_filename" do
+      resource = index.resources.first
+
+      expect(resource.missing_fonts(%w[ARABTYPE.TTF_0002_1025 HGRGE.TTC_1041]))
+        .to be_empty
+      expect(resource.missing_fonts(["ARABTYPE.TTF_0002_1025"]))
+        .to eq(["HGRGE.ttc"])
+    end
   end
 end
