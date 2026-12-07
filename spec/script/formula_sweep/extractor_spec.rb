@@ -17,4 +17,13 @@ RSpec.describe FormulaSweep::Extractor, :aggregate_failures do
       expect(outcome.residual_archives).to be_empty
     end
   end
+
+  it "counts macOS data-fork fonts (.dfont)" do
+    Dir.mktmpdir("formula-extractor") do |dir|
+      path = File.join(dir, "Charcoal.dfont")
+      File.binwrite(path, "\x00\x01\x00\x00not-really-a-font".b)
+
+      expect(described_class.new(path).outcome.fonts).to eq(["Charcoal.dfont"])
+    end
+  end
 end

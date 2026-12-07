@@ -8,7 +8,7 @@ module FormulaSweep
   # archives after a "successful" extraction are the signature of a
   # nested archive that Excavate silently skipped.
   class Extractor
-    FONT_PATTERN = /\.(ttf|otf|ttc|otc)\z/i
+    FONT_PATTERN = /\.(ttf|otf|ttc|otc|dfont)\z/i
     ARCHIVE_TYPES = %i[
       cab xz gzip tar seven_zip zip ole xar rpm cpio exe
     ].freeze
