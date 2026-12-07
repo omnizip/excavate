@@ -28,6 +28,19 @@ RSpec.describe FormulaSweep::Extractor, :aggregate_failures do
     end
   end
 
+  it "counts web font formats" do
+    Dir.mktmpdir("formula-extractor") do |dir|
+      zip_path = File.join(dir, "sil.zip")
+      writer = Omnizip::Formats::Zip::Writer.new(zip_path)
+      writer.add_data("web/Andika-Bold.woff2", "wOF2")
+      writer.add_data("web/Andika-Bold.woff", "wOFF")
+      writer.write
+
+      expect(described_class.new(zip_path).outcome.fonts)
+        .to contain_exactly("Andika-Bold.woff2", "Andika-Bold.woff")
+    end
+  end
+
   it "counts fonts carrying MSI internal-name suffixes" do
     Dir.mktmpdir("formula-extractor") do |dir|
       zip_path = File.join(dir, "langpack.exe")

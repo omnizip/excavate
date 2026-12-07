@@ -10,8 +10,9 @@ module FormulaSweep
   class Extractor
     # Font extensions may carry installer suffixes (MSI File-table keys
     # like ARBSQDTP.TTF_0002_1025), so the extension is matched anywhere
-    # in the basename, not only at the end.
-    FONT_PATTERN = /\.(ttf|otf|ttc|otc|dfont)/i
+    # in the basename, not only at the end. Web formats count too: SIL
+    # zips ship .woff/.woff2 styles alongside the TTFs.
+    FONT_PATTERN = /\.(ttf|otf|ttc|otc|dfont|woff2?)/i
     ARCHIVE_TYPES = %i[
       cab xz gzip tar seven_zip zip ole xar rpm cpio exe
     ].freeze
