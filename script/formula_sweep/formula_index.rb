@@ -110,9 +110,11 @@ module FormulaSweep
       end
     end
 
+    # Collections carry the same installer-name mapping through
+    # source_filename (HGRGE.TTC_1041 -> HGRGE.ttc).
     def collection_groups(data)
       Array(data["font_collections"]).map do |item|
-        accepted_names(item["filename"])
+        accepted_names(item["filename"], item["source_filename"])
       end
     end
 
