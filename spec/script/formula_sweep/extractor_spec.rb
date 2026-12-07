@@ -26,4 +26,18 @@ RSpec.describe FormulaSweep::Extractor, :aggregate_failures do
       expect(described_class.new(path).outcome.fonts).to eq(["Charcoal.dfont"])
     end
   end
+
+  it "does not count a bare PE file as a leftover archive" do
+    Dir.mktmpdir("formula-extractor") do |dir|
+      zip_path = File.join(dir, "installer.zip")
+      writer = Omnizip::Formats::Zip::Writer.new(zip_path)
+      writer.add_data("helper.dll", "MZ#{Array.new(64, 0x00).pack('C*')}")
+      writer.write
+
+      outcome = described_class.new(zip_path).outcome
+
+      expect(outcome.file_count).to eq(1)
+      expect(outcome.residual_archives).to be_empty
+    end
+  end
 end

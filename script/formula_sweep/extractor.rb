@@ -37,7 +37,18 @@ module FormulaSweep
     private
 
     def residual?(path)
-      ARCHIVE_TYPES.include?(Excavate::FileMagic.detect(path))
+      type = Excavate::FileMagic.detect(path)
+      return false unless ARCHIVE_TYPES.include?(type)
+
+      # A bare PE (MZ magic) is a normal file in installers, not a
+      # leftover archive: only count exes that carry an embedded archive.
+      return false if type == :exe && !embedded_archive?(path)
+
+      true
+    end
+
+    def embedded_archive?(path)
+      Omnizip::Formats::SevenZip.search_embedded(path)
     end
 
     def residual_name(path)
