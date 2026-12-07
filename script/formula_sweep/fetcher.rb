@@ -48,15 +48,28 @@ module FormulaSweep
     # file under its own basename, and Fontist downloads under the
     # resource's original name, so the name has to survive the cache for
     # the sweep to see exactly what Fontist sees. A flat "<sha>" file from
-    # the earlier layout is still reused where it already exists (once the
-    # nested layout is in place, "<sha>" is a directory, not a cache file).
+    # the earlier layout is migrated into the named layout rather than
+    # reused directly: the flat file carries no extension, so a bare font
+    # resource would reach Excavate nameless and the font scan would miss
+    # it.
     def cache_path(resource, checksums)
       flat = File.join(@cache_dir, checksums.first)
       name = File.basename(value(resource, :name).to_s)
       return flat if name.empty? || name == "." || name.start_with?(".")
-      return flat if File.file?(flat)
 
-      File.join(flat, name)
+      named = File.join(flat, name)
+      migrate_flat_entry(flat, named) if File.file?(flat)
+      named
+    end
+
+    def migrate_flat_entry(flat, named)
+      staged = "#{flat}.migrating"
+      File.rename(flat, staged)
+      FileUtils.mkdir_p(flat)
+      File.rename(staged, named)
+    rescue StandardError
+      File.rename(staged, flat) if File.file?(staged) && !File.exist?(flat)
+      raise
     end
 
     def checksums_for(resource)
