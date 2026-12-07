@@ -13,3 +13,9 @@ on:
 jobs:
   rake:
     uses: metanorma/ci/.github/workflows/generic-rake.yml@main
+    secrets:
+      # The shared workflow's tests-passed job dispatches tests-passed (and
+      # do-release on tags) with this token. GITHUB_TOKEN is read-only inside
+      # the called workflow, and events fired with GITHUB_TOKEN never trigger
+      # another workflow, so the cascade needs the org PAT.
+      pat_token: ${{ secrets.OMNIZIP_CI_PAT_TOKEN }}
