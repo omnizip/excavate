@@ -32,4 +32,8 @@ jobs:
       # Trusted Publishing (OIDC) is the publish path (metanorma/ci#416):
       # the API-key secret is gone from the org, and a `secrets:` mapping
       # that names an undefined secret fails the dispatch at startup.
-      pat_token: ${{ secrets.GITHUB_TOKEN }}
+      #
+      # The version-bump PR must be opened by a PAT: GITHUB_TOKEN cannot
+      # create pull requests ("GitHub Actions is not permitted to create
+      # or approve pull requests"), which failed the release at the PR step.
+      pat_token: ${{ secrets.OMNIZIP_CI_PAT_TOKEN }}
