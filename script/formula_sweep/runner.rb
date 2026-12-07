@@ -205,8 +205,7 @@ module FormulaSweep
     def missing_fonts(resource, outcome)
       return [] unless resource.sibling_count == 1
 
-      found = outcome.fonts.map(&:downcase)
-      resource.expected_fonts.reject { |font| found.include?(font.downcase) }
+      resource.missing_fonts(outcome.fonts)
     end
 
     def error_row(resource, status, category, error, elapsed)
