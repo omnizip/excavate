@@ -6,16 +6,33 @@ module Excavate
   module Extractors
     # Extractor for OLE compound documents (MSI, DOC, XLS, PPT, etc.)
     #
-    # Uses Omnizip's OLE format support for extraction.
+    # MSI packages share the OLE magic bytes but cannot be served by a
+    # raw stream dump: their directory names use Windows Installer's
+    # compressed encoding, so the dump produces unusable `______` names,
+    # and fonts/files compressed into Media cabinets are never
+    # decompressed. When the document parses as an MSI database and
+    # yields files, Omnizip's MSI reader (File/Media tables + embedded
+    # cabinets) is used instead; everything else keeps the raw dump.
     class OleExtractor < Extractor
       handles :ole
 
       def extract(target)
+        return if msi_extract(target)
+
         do_extract(target)
         rename_archives(target)
       end
 
       private
+
+      # True when the document parses as an MSI database and yields at
+      # least one file. MSIs with an empty File table (content only in
+      # raw streams) and non-MSI OLE documents fall back to the dump.
+      def msi_extract(target)
+        Omnizip::Formats::Msi.extract(@archive, target).any?
+      rescue StandardError
+        false
+      end
 
       def do_extract(target)
         reset_filename_lookup
