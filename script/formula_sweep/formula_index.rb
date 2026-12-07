@@ -1,0 +1,99 @@
+# frozen_string_literal: true
+
+require "yaml"
+
+module FormulaSweep
+  # Loads Fontist formula YAML files and yields only the archive-backed
+  # resources. Google, Apple CDN, and Windows FOD resources are served
+  # by other Fontist resource classes and never reach Excavate.
+  class FormulaIndex
+    ARCHIVE_SOURCES = [nil, "", "open"].freeze
+
+    Resource = Struct.new(:formula, :formula_name, :name, :urls, :sha256,
+                          :file_size, :expected_fonts, :sibling_count,
+                          keyword_init: true) do
+      def key
+        "#{formula}##{name}"
+      end
+    end
+
+    attr_reader :errors, :skipped_counts
+
+    def initialize(formulas_dir)
+      @formulas_dir = File.expand_path(formulas_dir)
+      @errors = []
+      @skipped_counts = Hash.new(0)
+    end
+
+    def resources
+      @resources ||= Dir.glob(File.join(@formulas_dir, "**", "*.yml"))
+        .flat_map { |path| formula_resources(path) }
+    end
+
+    private
+
+    def formula_resources(path)
+      data = load_formula(path)
+      return [] unless data.is_a?(Hash) && data["resources"].is_a?(Hash)
+
+      entries = archive_entries(data["resources"])
+      entries.map do |name, body|
+        build_resource(path, data, name, body, entries)
+      end
+    end
+
+    def load_formula(path)
+      YAML.safe_load_file(path, aliases: true)
+    rescue Psych::Exception, Errno::ENOENT, ArgumentError => e
+      @errors << { "formula" => relative(path),
+                   "error" => "#{e.class}: #{e.message}" }
+      nil
+    end
+
+    def archive_entries(resources)
+      resources.each_with_object([]) do |(name, body), entries|
+        next @skipped_counts["(invalid)"] += 1 unless body.is_a?(Hash)
+        next entries << [name.to_s, body] if archive_source?(body["source"])
+
+        @skipped_counts[body["source"].to_s] += 1
+      end
+    end
+
+    def archive_source?(source)
+      ARCHIVE_SOURCES.include?(source)
+    end
+
+    def build_resource(path, data, name, body, entries)
+      Resource.new(
+        formula: relative(path),
+        formula_name: data["name"],
+        name: name,
+        urls: Array(body["urls"]).map(&:to_s),
+        sha256: Array(body["sha256"]).map(&:to_s),
+        file_size: body["file_size"].to_i,
+        expected_fonts: expected_fonts(data),
+        sibling_count: entries.size,
+      )
+    end
+
+    def expected_fonts(data)
+      names = style_fonts(data) + collection_fonts(data)
+      names.compact.map { |font| File.basename(font.to_s) }
+        .reject(&:empty?).uniq
+    end
+
+    def style_fonts(data)
+      Array(data["fonts"]).flat_map do |font|
+        Array(font["styles"]).map { |style| style["font"] }
+      end
+    end
+
+    def collection_fonts(data)
+      Array(data["font_collections"]).map { |item| item["filename"] }
+    end
+
+    def relative(path)
+      path.delete_prefix("#{@formulas_dir}/")
+    end
+  end
+end
