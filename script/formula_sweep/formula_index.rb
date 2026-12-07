@@ -10,10 +10,22 @@ module FormulaSweep
     ARCHIVE_SOURCES = [nil, "", "open"].freeze
 
     Resource = Struct.new(:formula, :formula_name, :name, :urls, :sha256,
-                          :file_size, :expected_fonts, :sibling_count,
+                          :file_size, :expected_fonts, :expected_font_groups,
+                          :sibling_count,
                           keyword_init: true) do
       def key
         "#{formula}##{name}"
+      end
+
+      # Published names of every style whose file is absent from +found+.
+      # A style is satisfied by any of its accepted names: the published
+      # font name or the installer's source_font (Office langpacks ship
+      # ARBSQDTP.TTF_0002_1025 for ARBSQDTP.ttf).
+      def missing_fonts(found)
+        found_names = found.map(&:downcase)
+        expected_font_groups.reject do |group|
+          group.any? { |name| found_names.include?(name.downcase) }
+        end.map(&:first)
       end
     end
 
@@ -64,44 +76,49 @@ module FormulaSweep
     end
 
     def build_resource(path, data, name, body, entries)
-      Resource.new(
+      Resource.new(**resource_attributes(path, data, name, body, entries))
+    end
+
+    def resource_attributes(path, data, name, body, entries)
+      groups = font_groups(data)
+      {
         formula: relative(path),
         formula_name: data["name"],
         name: name,
         urls: Array(body["urls"]).map(&:to_s),
         sha256: Array(body["sha256"]).map(&:to_s),
         file_size: body["file_size"].to_i,
-        expected_fonts: expected_fonts(data),
-        sibling_count: entries.size,
-      )
+        expected_fonts: groups.flatten.uniq, expected_font_groups: groups,
+        sibling_count: entries.size
+      }
     end
 
-    def expected_fonts(data)
-      names = style_fonts(data) + style_source_fonts(data) +
-        collection_fonts(data)
-      names.compact.map do |font|
-        File.basename(font.to_s)
-      end.reject(&:empty?).uniq
-    end
-
-    def style_fonts(data)
-      Array(data["fonts"]).flat_map do |font|
-        Array(font["styles"]).map { |style| style["font"] }
-      end
+    # One group of accepted names per style or collection.
+    def font_groups(data)
+      style_groups(data) + collection_groups(data)
     end
 
     # Installers often store a font under an internal name that only the
     # formula's source_font maps to the published file (Office langpacks:
-    # ARBSQDTP.TTF_0002_1025 -> ARBSQDTP.ttf). A hit on either side of
-    # the mapping means the resource carries the font.
-    def style_source_fonts(data)
+    # ARBSQDTP.TTF_0002_1025 -> ARBSQDTP.ttf), so either name satisfies
+    # the style.
+    def style_groups(data)
       Array(data["fonts"]).flat_map do |font|
-        Array(font["styles"]).map { |style| style["source_font"] }
+        Array(font["styles"]).map do |style|
+          accepted_names(style["font"], style["source_font"])
+        end
       end
     end
 
-    def collection_fonts(data)
-      Array(data["font_collections"]).map { |item| item["filename"] }
+    def collection_groups(data)
+      Array(data["font_collections"]).map do |item|
+        accepted_names(item["filename"])
+      end
+    end
+
+    def accepted_names(*names)
+      names.compact.map { |name| File.basename(name.to_s) }
+        .reject(&:empty?).uniq
     end
 
     def relative(path)
