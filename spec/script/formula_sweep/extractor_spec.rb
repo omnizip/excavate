@@ -28,6 +28,26 @@ RSpec.describe FormulaSweep::Extractor, :aggregate_failures do
     end
   end
 
+  it "counts a font whose cabinet name lost its extension" do
+    Dir.mktmpdir("formula-extractor") do |dir|
+      path = File.join(dir, "adobedevanagari_bolditalic.o")
+      File.binwrite(path, "\x00\x01\x00\x00not-really-a-font".b)
+
+      outcome = described_class.new(path).outcome
+
+      expect(outcome.fonts).to eq(["adobedevanagari_bolditalic.o"])
+    end
+  end
+
+  it "does not count a non-font file with a font-like prefix" do
+    Dir.mktmpdir("formula-extractor") do |dir|
+      path = File.join(dir, "mapping.tbl")
+      File.binwrite(path, "just a table")
+
+      expect(described_class.new(path).outcome.fonts).to be_empty
+    end
+  end
+
   it "counts web font formats" do
     Dir.mktmpdir("formula-extractor") do |dir|
       zip_path = File.join(dir, "sil.zip")
