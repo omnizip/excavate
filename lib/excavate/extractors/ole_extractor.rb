@@ -28,8 +28,12 @@ module Excavate
       # True when the document parses as an MSI database and yields at
       # least one file. MSIs with an empty File table (content only in
       # raw streams) and non-MSI OLE documents fall back to the dump.
+      #
+      # The cabinet's name for each file (its File-table key) is linked
+      # next to the installed name: Fontist formulas were built against
+      # the raw-cabinet extraction and look fonts up by that key.
       def msi_extract(target)
-        Omnizip::Formats::Msi.extract(@archive, target).any?
+        Omnizip::Formats::Msi.extract(@archive, target, key_aliases: true).any?
       rescue StandardError
         false
       end
