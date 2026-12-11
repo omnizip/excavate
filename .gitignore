@@ -31,3 +31,8 @@ docs/_site/
 # Temporary development files at root level (patterns)
 TODO*.md
 CLAUDE.md
+
+# Native extension build artifacts (rb-sys / rake-compiler)
+/target/
+/lib/excavate/*.bundle
+/lib/excavate/*.so

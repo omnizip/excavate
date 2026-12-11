@@ -1,0 +1,3 @@
+[workspace]
+members = ["ext/excavate_native"]
+resolver = "2"

@@ -8,8 +8,14 @@ Gem::Specification.new do |spec|
   spec.authors       = ["Ribose Inc."]
   spec.email         = ["open.source@ribose.com"]
 
-  spec.summary       = "Extract nested archives with a single command."
-  spec.description   = "Extract nested archives with a single command. Part of the Omnizip suite."
+  spec.summary       = "Extract nested archives with a single command, accelerated by a Rust native extension."
+  spec.description   = <<~DESC
+    Extract nested archives with a single command. Part of the Omnizip suite.
+    On CRuby the supported archive types run on a Rust native extension
+    (precompiled per platform, or compiled at install via rb-sys); every
+    other engine — and EXCAVATE_PURE_RUBY=1 — falls back to the
+    pure-Ruby extractors.
+  DESC
   spec.homepage      = "https://github.com/omnizip/excavate"
   spec.license       = "BSD-3-Clause"
   spec.required_ruby_version = Gem::Requirement.new(">= 2.7.0")
@@ -19,6 +25,9 @@ Gem::Specification.new do |spec|
   spec.metadata["changelog_uri"] = "https://github.com/omnizip/excavite/releases"
   spec.metadata["documentation_uri"] = "https://omnizip.github.io/excavate"
 
+  # The Rust extension (rb-sys/magnus) defines Excavate::Native.
+  spec.extensions = ["ext/excavate_native/extconf.rb"]
+
   # Specify which files should be added to the gem when it is released.
   # The `git ls-files -z` loads the files in the RubyGem that have been added into git.
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
@@ -26,6 +35,9 @@ Gem::Specification.new do |spec|
       f.match(%r{\A(?:test|spec|features|bin|script)/})
     end
   end
+  # Compiled artifacts never ship in the source gem: rake-compiler
+  # stages the extension into the platform gems.
+  spec.files.reject! { |f| f =~ /\.(dll|so|dylib|lib|bundle)\Z/ }
   spec.bindir        = "exe"
   spec.executables   = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
@@ -40,6 +52,9 @@ Gem::Specification.new do |spec|
   # line moved to 0.4 so excavate tracks the current omnizip line. 0.4.17
   # adds the MSI File-table key aliases the OLE extractor relies on.
   spec.add_dependency "omnizip", "~> 0.4.17"
+  # Build/runtime dependency of the native extension (extconf requires
+  # rb_sys/mkmf at source-gem install time).
+  spec.add_dependency "rb_sys", "~> 0.9.130"
   spec.add_dependency "thor", "~> 1.5.0"
 
   spec.metadata["rubygems_mfa_required"] = "true"

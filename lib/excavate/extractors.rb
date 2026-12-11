@@ -13,5 +13,6 @@ module Excavate
     autoload :XarExtractor, "excavate/extractors/xar_extractor"
     autoload :XzExtractor, "excavate/extractors/xz_extractor"
     autoload :ZipExtractor, "excavate/extractors/zip_extractor"
+    autoload :NativeExtractor, "excavate/extractors/native_extractor"
   end
 end

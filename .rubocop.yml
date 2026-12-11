@@ -10,6 +10,8 @@ AllCops:
   Exclude:
     - 'lib/excavate/extractors/cpio/cpio_old_format.rb'
     - 'vendor/**/*'
+    # rake-compiler's build/stage dirs (rebuilt on every `rake compile`)
+    - 'tmp/**/*'
 
 plugins:
   - rubocop-performance

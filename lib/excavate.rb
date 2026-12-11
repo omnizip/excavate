@@ -21,6 +21,7 @@ module Excavate
   autoload :Filesystem, "excavate/filesystem"
   autoload :Selection, "excavate/selection"
   autoload :NestedCabFallback, "excavate/nested_cab_fallback"
+  autoload :Native, "excavate/native"
   autoload :Extractors, "excavate/extractors"
   autoload :Archive, "excavate/archive"
   autoload :CLI, "excavate/cli"
