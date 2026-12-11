@@ -138,6 +138,10 @@ module Excavate
     end
 
     def extract_once(archive, target)
+      # Probe once: when the Rust engine is present its registry
+      # entries win over the Ruby extractors for its types.
+      Native.available?
+
       type = FileMagic.detect(archive)
       extractor_class = Extractors::Extractor.for_magic_type(type)
       unless extractor_class
