@@ -44,19 +44,49 @@ module FormulaSweep
       fetch_urls(Array(value(resource, :urls)), path, checksums)
     end
 
-    # Cache under "<sha>/<resource name>": Excavate yields a non-archive
-    # file under its own basename, and Fontist downloads under the
-    # resource's original name, so the name has to survive the cache for
-    # the sweep to see exactly what Fontist sees. A flat "<sha>" file from
-    # the earlier layout is still reused where it already exists (once the
-    # nested layout is in place, "<sha>" is a directory, not a cache file).
+    # Cache under "<sha>/<served name>": Fontist names a download after
+    # the response, and Excavate passes a non-archive file through under
+    # its own basename, so the served name has to survive the cache for
+    # the sweep to see exactly what Fontist sees. Naming by the
+    # formula's resource key instead produced false misses whenever the
+    # key and the served filename differed (Fixedsys Excelsior: key
+    # Fixedsys_Excelsior.ttf, served FSEX302.ttf). A flat "<sha>" file
+    # from the earlier layout is migrated into the named layout rather
+    # than reused directly: it carries no extension, so a bare font
+    # resource would reach Excavate nameless and the font scan would
+    # miss it.
     def cache_path(resource, checksums)
       flat = File.join(@cache_dir, checksums.first)
-      name = File.basename(value(resource, :name).to_s)
+      name = served_filename(resource)
       return flat if name.empty? || name == "." || name.start_with?(".")
-      return flat if File.file?(flat)
 
-      File.join(flat, name)
+      named = File.join(flat, name)
+      migrate_flat_entry(flat, named) if File.file?(flat)
+      named
+    end
+
+    def served_filename(resource)
+      name = served_url_filename(resource)
+      return name unless name.empty? || name == "/"
+
+      File.basename(value(resource, :name).to_s)
+    end
+
+    def served_url_filename(resource)
+      url = Array(value(resource, :urls)).first.to_s
+      File.basename(URI.parse(url).path.to_s)
+    rescue URI::InvalidURIError
+      ""
+    end
+
+    def migrate_flat_entry(flat, named)
+      staged = "#{flat}.migrating"
+      File.rename(flat, staged)
+      FileUtils.mkdir_p(flat)
+      File.rename(staged, named)
+    rescue StandardError
+      File.rename(staged, flat) if File.file?(staged) && !File.exist?(flat)
+      raise
     end
 
     def checksums_for(resource)

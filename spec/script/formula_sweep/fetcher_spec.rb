@@ -147,6 +147,43 @@ RSpec.describe FormulaSweep::Fetcher, :aggregate_failures do
     expect(File.exist?(cached)).to be(false)
   end
 
+  it "migrates a flat checksum cache entry under the resource name" do
+    FileUtils.mkdir_p(cache_dir)
+    File.binwrite(File.join(cache_dir, checksum), contents)
+    File.unlink(source)
+
+    result = fetcher.fetch(resource)
+
+    expect(result.path).to eq(File.join(cache_dir, checksum, "archive.zip"))
+    expect(File.binread(result.path)).to eq(contents)
+    expect(File.file?(File.join(cache_dir, checksum))).to be(false)
+    expect(result.errors).to be_empty
+  end
+
+  it "keeps a bare font resource's served filename in a flat cache" do
+    font_url = file_url.sub("archive.zip", "cmuntt.otf")
+    File.binwrite(File.join(directory, "cmuntt.otf"), contents)
+    font_resource = { "urls" => [font_url], "sha256" => checksum,
+                      "name" => "Ming_Uni.gz" }
+    FileUtils.mkdir_p(cache_dir)
+    File.binwrite(File.join(cache_dir, checksum), contents)
+
+    result = fetcher.fetch(font_resource)
+
+    expect(File.basename(result.path)).to eq("cmuntt.otf")
+    expect(File.binread(result.path)).to eq(contents)
+  end
+
+  it "names the cached file after the served URL, not the resource key" do
+    resource["name"] = "Fixedsys_Excelsior.ttf"
+
+    result = fetcher.fetch(resource)
+
+    expect(File.basename(result.path)).to eq("archive.zip")
+    expect(result.path).to eq(File.join(cache_dir, checksum,
+                                        "archive.zip"))
+  end
+
   it "accepts symbol keys" do
     result = fetcher.fetch(urls: [url], sha256: checksum,
                            file_size: contents.bytesize)

@@ -42,12 +42,16 @@ Gem::Specification.new do |spec|
   spec.executables   = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "cabriolet", "~> 0.3.1"
+  # 0.3.4 fixes the LZX decoder's end-of-stream over-read: the last file
+  # of every LZX folder in a cabinet failed after a complete decode, so
+  # MSI-backed formulas silently lost one file each.
+  spec.add_dependency "cabriolet", "~> 0.3.4"
   # The load-order fix in 29a1192 (require the omnizip entry point rather
   # than reaching into omnizip/formats/cpio) only works against omnizip
   # 0.3.10+, where the per-format register! side effects were removed. The
-  # line moved to 0.4 so excavate tracks the current omnizip line.
-  spec.add_dependency "omnizip", "~> 0.4.15"
+  # line moved to 0.4 so excavate tracks the current omnizip line. 0.4.17
+  # adds the MSI File-table key aliases the OLE extractor relies on.
+  spec.add_dependency "omnizip", "~> 0.4.17"
   # Build/runtime dependency of the native extension (extconf requires
   # rb_sys/mkmf at source-gem install time).
   spec.add_dependency "rb_sys", "~> 0.9.130"
