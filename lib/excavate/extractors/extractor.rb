@@ -45,6 +45,19 @@ module Excavate
         def eager_load_subclasses!
           Extractors.constants.each { |name| Extractors.const_get(name) }
         end
+
+        # Resolve the extractor INSTANCE for a magic-byte type with the
+        # native tier engaged when present (the omnizip Backends
+        # pattern): the engine handles its formats at native speed and
+        # the Ruby extractor remains the fallback; without the engine
+        # this is exactly `for_magic_type(type).new(archive)`.
+        def resolve(type, archive)
+          ruby_class = for_magic_type(type)
+          return nil unless ruby_class
+          return ruby_class.new(archive) unless Excavate::Native.available?
+
+          NativeExtractor.wrap(ruby_class, archive)
+        end
       end
 
       def initialize(archive)
@@ -62,12 +75,11 @@ module Excavate
       # Shared by GzipExtractor and XzExtractor.
       def extract_inner(data, target)
         inner_type = FileMagic.detect_bytes(data)
-        extractor_class = self.class.for_magic_type(inner_type) if inner_type
 
-        if extractor_class
+        if inner_type && self.class.for_magic_type(inner_type)
           temp = File.join(target, ".temp_#{Time.now.to_i}_#{rand(1000)}")
           File.binwrite(temp, data)
-          extractor_class.new(temp).extract(target)
+          self.class.resolve(inner_type, temp).extract(target)
         else
           write_raw_output(data, target)
         end

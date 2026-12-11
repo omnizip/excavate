@@ -1,0 +1,14 @@
+[package]
+name = "excavate_native"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT OR Apache-2.0"
+description = "Rust extension for the excavate gem: single-level archive extraction as Excavate::Native"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+magnus = { version = "0.9", features = ["bytes"] }
+excavate-rs = "0.1.0"

@@ -1,21 +1,106 @@
-name: rake
-
-permissions:
-  contents: write
+---
+name: CI
 
 on:
   push:
-    branches: [ main ]
-    tags: [ v* ]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  rake:
-    uses: metanorma/ci/.github/workflows/generic-rake.yml@main
-    secrets:
-      # The shared workflow's tests-passed job dispatches tests-passed (and
-      # do-release on tags) with this token. GITHUB_TOKEN is read-only inside
-      # the called workflow, and events fired with GITHUB_TOKEN never trigger
-      # another workflow, so the cascade needs the org PAT.
-      pat_token: ${{ secrets.OMNIZIP_CI_PAT_TOKEN }}
+  ci-data:
+    runs-on: ubuntu-22.04
+    outputs:
+      result: ${{ steps.fetch.outputs.result }}
+    steps:
+      - id: fetch
+        uses: oxidize-rb/actions/fetch-ci-data@v1
+        with:
+          stable-ruby-versions: |
+            exclude: [head]
+
+  ci:
+    runs-on: ${{ matrix.os }}
+    needs: ci-data
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ${{ fromJSON(needs.ci-data.outputs.result).stable-ruby-versions }}
+        os:
+          - ubuntu-22.04
+          - ubuntu-22.04-arm
+          - macos-15
+          - macos-15-intel
+          - windows-2025
+        # aarch64-pc-windows-msvc is not in the os list: rb-sys lacks
+        # prebuilt static libs for source builds there; the cross-compiled
+        # aarch64-mingw-ucrt gem is covered by gem-build.yml.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+          cargo-cache: ${{ matrix.ruby == '3.4' && matrix.os == 'ubuntu-22.04' }}
+          cache-version: v2
+
+      - name: Compile rust ext
+        run: bundle exec rake compile
+
+      - name: Run ruby tests
+        run: bundle exec rspec spec/ --format progress
+
+  ext-lock-freshness:
+    name: Ext lock freshness (crates.io)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # The ext lock rides every engine release by hand: fail loudly
+      # (with the fix) when crates.io has a newer excavate than the
+      # committed Cargo.lock — a released gem must never ship a
+      # silently stale engine.
+      - name: Compare Cargo.lock against crates.io
+        run: |
+          locked=$(grep -A1 '^name = "excavate-rs"' Cargo.lock | grep '^version' | head -1 | sed 's/.*"\(.*\)"/\1/')
+          latest=$(curl -sf https://crates.io/api/v1/crates/excavate-rs -H "User-Agent: excavate-ci (github.com/omnizip/excavate)" | ruby -rjson -e 'puts JSON.parse(STDIN.read)["crate"]["max_stable_version"]')
+          echo "Cargo.lock pins rs excavate-rs $locked; crates.io latest is $latest"
+          if [ "$locked" != "$latest" ]; then
+            echo "::error::Cargo.lock pins rs excavate-rs $locked but crates.io has $latest. Ride it: cargo update -p excavate-rs, then commit the lock change."
+            exit 1
+          fi
+
+  lint:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - name: Lint ruby
+        run: bundle exec rubocop
+
+  clippy:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oxidize-rb/actions/setup-ruby-and-rust@v1
+        with:
+          ruby-version: "3.4"
+          rustup-components: clippy
+          cargo-cache: "false"
+
+      - name: Lint rust
+        run: |
+          cd ext/excavate_native
+          cargo clippy --all-features -- -D warnings
+          cargo fmt --check

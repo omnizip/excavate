@@ -138,18 +138,16 @@ module Excavate
     end
 
     def extract_once(archive, target)
-      # Probe once: when the Rust engine is present its registry
-      # entries win over the Ruby extractors for its types.
-      Native.available?
-
+      # resolve engages the native tier when the engine is present;
+      # the Ruby extractor stays the fallback inside the wrapper.
       type = FileMagic.detect(archive)
-      extractor_class = Extractors::Extractor.for_magic_type(type)
-      unless extractor_class
+      extractor = Extractors::Extractor.resolve(type, archive)
+      unless extractor
         raise UnknownArchiveError,
               "Could not unarchive `#{archive}`."
       end
 
-      extractor_class.new(archive).extract(target)
+      extractor.extract(target)
     rescue StandardError => e
       raise unless NestedCabFallback.applies_to?(type, e)
 
