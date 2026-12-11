@@ -68,6 +68,9 @@ jobs:
         with:
           ruby-version: "3.4"
 
+      - name: Install gem-release
+        run: gem install gem-release --no-document
+
       - name: Determine and bump version
         id: version
         # GITHUB_TOKEN cannot create pull requests in this org (the
