@@ -110,6 +110,8 @@ module Excavate
     end
 
     def extract_recursively(archive, target)
+      return if extract_recursively_native(archive, target)
+
       extract_to_directory(archive, target)
 
       all_files_in(target).each do |file|
@@ -117,6 +119,22 @@ module Excavate
 
         extract_and_replace(file)
       end
+    end
+
+    # Try the engine's recursive walker for a single archive file. Returns
+    # false when the native tier is unavailable or cannot parse the archive
+    # so the Ruby flow runs as before (the `auto` tier contract).
+    def extract_recursively_native(archive, target)
+      return false unless Excavate::Native.recursive_available?
+      return false unless File.file?(archive)
+
+      files = Excavate::Native.extract_recursive(
+        File.binread(archive), File.basename(archive)
+      )
+      Extractors::NativeExtractor.write_files(target, files)
+      true
+    rescue RuntimeError
+      false
     end
 
     def extract_to_directory(archive, target)

@@ -17,6 +17,16 @@ module Excavate
         def wrap(ruby_class, archive)
           new(ruby_class, archive)
         end
+
+        # Write the engine's `[path, content]` pairs under `target`.
+        def write_files(target, files)
+          files.each do |path, content|
+            out = ::File.join(target, path)
+            dir = ::File.dirname(out)
+            FileUtils.mkdir_p(dir) unless ::File.directory?(dir)
+            ::File.binwrite(out, content)
+          end
+        end
       end
 
       def initialize(ruby_class, archive)
@@ -27,23 +37,12 @@ module Excavate
       def extract(target)
         data = ::File.binread(@archive)
         files = ::Excavate::Native.extract(data, ::File.basename(@archive))
-        write_files(target, files)
+        self.class.write_files(target, files)
       rescue ::RuntimeError
         # The engine raises for archives it cannot parse (formats the
         # crates do not cover yet); the Ruby extractor is the fallback
         # and its own errors are the ones consumers already know.
         @ruby_class.new(@archive).extract(target)
-      end
-
-      private
-
-      def write_files(target, files)
-        files.each do |path, content|
-          out = ::File.join(target, path)
-          dir = ::File.dirname(out)
-          FileUtils.mkdir_p(dir) unless ::File.directory?(dir)
-          ::File.binwrite(out, content)
-        end
       end
     end
   end

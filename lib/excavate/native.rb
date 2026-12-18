@@ -23,6 +23,13 @@ module Excavate
         @available = probe
       end
 
+      # Whether the loaded engine exposes the recursive walker. Older
+      # native binaries predate `extract_recursive`; those keep using
+      # the per-archive Ruby recursion.
+      def recursive_available?
+        available? && !defined?(Excavate::Native.extract_recursive).nil?
+      end
+
       private
 
       def probe
