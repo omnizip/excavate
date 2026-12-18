@@ -168,9 +168,9 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "excavate-rs"
-version = "0.1.0"
+version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "660a592e925c30f777c7dcaacc26702cc93b459183420b6be799748c58cd7843"
+checksum = "e990d5860fa8ff368ac7a18a6bc723bac23e21b9486c60dd05e892514643cb5c"
 dependencies = [
  "cabriolet",
  "flate2",
@@ -337,9 +337,9 @@ dependencies = [
 
 [[package]]
 name = "omnizip-archive-core"
-version = "0.21.119"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "073939052cef027c1322918b31fc9da31cf4667cc7dafc606f79fcb114d2cf2b"
+checksum = "365a86563edbbcd170107ed2be00c6b882e3edc60cd1d2c5aec6dda9be516365"
 dependencies = [
  "omnizip-bzip2",
  "omnizip-libdeflate",
@@ -348,42 +348,42 @@ dependencies = [
 
 [[package]]
 name = "omnizip-bzip2"
-version = "0.21.119"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3ddbcff2bfccd930ad1613cfef6f1dd5451b5b6eb9481fd97a163567e6e56871"
+checksum = "39686b5036b6d31f6e1f0f291f4bd2bc40d9830476a9a5540b7e4d2108881fa2"
 dependencies = [
  "omnizip-codecs",
 ]
 
 [[package]]
 name = "omnizip-checksum"
-version = "0.21.119"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6c8b102c46fb40aa3747b50b3795b6022f5a02ce3227d3e92e211cf6b73810e7"
+checksum = "606a34f14824800360e0a0c583100e86660fa068d501632fffe99a3277db230e"
 dependencies = [
  "omnizip-codecs",
 ]
 
 [[package]]
 name = "omnizip-codecs"
-version = "0.21.119"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a1e87a52dd08955f15d4ab916f3dd74fa832cf49c498c00b3f6f8028c0e3988"
+checksum = "173247ac189bd084da10002614de7185bad9bc1c2e5105dbbe6814b16f9baad1"
 
 [[package]]
 name = "omnizip-cpio"
-version = "0.21.119"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e12b9687edb3d9b6539f1c4804aef395a179134465db686853f85830f88f7866"
+checksum = "ce4c2ae7e6725a876d9d1585588869ec6ed208c84910852b24603ed182f2baee"
 dependencies = [
  "omnizip-archive-core",
 ]
 
 [[package]]
 name = "omnizip-crypto"
-version = "0.21.119"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cdba95523f1540d39f6e118248c5354396d152da706e4dda9a334c5f27678a3d"
+checksum = "a2be48885f7b3b931fb7409c9491696a1f255acdda14a65e6879346e21df32df"
 dependencies = [
  "aes",
  "ctr",
@@ -397,27 +397,27 @@ dependencies = [
 
 [[package]]
 name = "omnizip-filters"
-version = "0.21.119"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c7761f9fb34fc8761d10837f7f876637b49d9b17491706fdce9dfaa0c71666f9"
+checksum = "239d0ef254ab841335ac39df98572f820969e1823ff6254f73692b071440aeae"
 dependencies = [
  "omnizip-codecs",
 ]
 
 [[package]]
 name = "omnizip-libdeflate"
-version = "0.21.119"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a25396793ede10effda2f6b9ef86c03466ee725bb0cc9604f37f563208671c0e"
+checksum = "f859c30c9942d07cb5fa114642eff449931f9ac46ff2bd135f64f0dadf402d0b"
 dependencies = [
  "omnizip-codecs",
 ]
 
 [[package]]
 name = "omnizip-lzma"
-version = "0.21.119"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "011a953e8600afa36ad84782bbb5954ff1d80c7be3ea1e550b1879280a7080d7"
+checksum = "49ea0b3275ecf941333626744d46988f1950d69f42f46e4fe5ffe47b8df1d089"
 dependencies = [
  "omnizip-checksum",
  "omnizip-codecs",
@@ -427,18 +427,19 @@ dependencies = [
 
 [[package]]
 name = "omnizip-ole"
-version = "0.21.118"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "639f8520397c8a41972a7d5f6dda89dbcfd6bc4cac69a5f74a26773c83585d50"
+checksum = "7f04fe00773dd829db8952be9badd3ca61a7bf6b87e5cd57df4dc5822abcbfd7"
 dependencies = [
+ "cabriolet",
  "omnizip-archive-core",
 ]
 
 [[package]]
 name = "omnizip-rpm"
-version = "0.21.118"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7438077663cde5f65ee3a87374488a88895b96bf9d33d956b92bc9c263c16122"
+checksum = "79d6e64872bb2e638c82805b8799c25e2764548b5efad4fa7dd2e6c274b41cf8"
 dependencies = [
  "omnizip-archive-core",
  "omnizip-cpio",
@@ -449,9 +450,9 @@ dependencies = [
 
 [[package]]
 name = "omnizip-sevenzip"
-version = "0.21.119"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8034f641b1853b261f01f7b29417cf6b52428c92177f0678b7665da822c9571f"
+checksum = "445cbce0f23b81389a97d10229584c5ee55d403cb4c2327763a55a515127abab"
 dependencies = [
  "omnizip-archive-core",
  "omnizip-bzip2",
@@ -463,18 +464,18 @@ dependencies = [
 
 [[package]]
 name = "omnizip-tar"
-version = "0.21.118"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a1d4a06e6f48bd18c06971049084ec0c130d6ee6db9676eadba7b204f44ac1e1"
+checksum = "9279f4e8a2c06cee05ee8bea84acd0e191a8628fb07330993182ae0c95c16ec7"
 dependencies = [
  "omnizip-archive-core",
 ]
 
 [[package]]
 name = "omnizip-xar"
-version = "0.21.118"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "074519bf7a9898f5cf93f6a4a01846266910308aa6e1b46650607048e5adfef0"
+checksum = "7257a265040eb46c9f98d47e4fe15e44ec7aa0969302d383966f2e386b5e5184"
 dependencies = [
  "omnizip-archive-core",
  "omnizip-crypto",
@@ -484,9 +485,9 @@ dependencies = [
 
 [[package]]
 name = "omnizip-zip"
-version = "0.21.118"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f925101be10257e40bf3fcada5b6705fb3feef97d92a8b5c5642d86e283133df"
+checksum = "3227d25d6f954ba869edcbd49441a5ad28df5245db3595fe663578da1a212f09"
 dependencies = [
  "omnizip-archive-core",
  "omnizip-bzip2",
@@ -497,9 +498,9 @@ dependencies = [
 
 [[package]]
 name = "omnizip-zstd"
-version = "0.21.118"
+version = "0.21.123"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3390dddcec3d903dc5f9b1189e8aede4de3198d0ee6a90d0c3a9c91094abff1c"
+checksum = "0f950486a3700f36c6a2ee1eef5db6ade9d7150e4b6f98e57817aff165186482"
 dependencies = [
  "omnizip-codecs",
 ]
