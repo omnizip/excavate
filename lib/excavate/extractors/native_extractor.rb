@@ -21,11 +21,33 @@ module Excavate
         # Write the engine's `[path, content]` pairs under `target`.
         def write_files(target, files)
           files.each do |path, content|
-            out = ::File.join(target, path)
-            dir = ::File.dirname(out)
-            FileUtils.mkdir_p(dir) unless ::File.directory?(dir)
-            ::File.binwrite(out, content)
+            write_file(::File.join(target, path), content)
           end
+        end
+
+        # Deterministic ASCII-escaped equivalent of `path`: non-ASCII
+        # code points become `_<HEX>`. Used only when the filesystem
+        # rejects a path (see `write_file`).
+        def filesystem_safe_path(path)
+          utf8 = path.encode("UTF-8", invalid: :replace, undef: :replace)
+          utf8.gsub(/[^\x00-\x7F]/) { |char| format("_%X", char.ord) }
+        end
+
+        private
+
+        def write_file(out, content)
+          write_under(out, content)
+        rescue Errno::EILSEQ
+          # macOS rejects some code points its Unicode tables do not
+          # know (U+2D26 from a lossy-decoded codepage MSI name); the
+          # injective ASCII escape keeps sibling entries distinct.
+          write_under(filesystem_safe_path(out), content)
+        end
+
+        def write_under(out, content)
+          dir = ::File.dirname(out)
+          FileUtils.mkdir_p(dir) unless ::File.directory?(dir)
+          ::File.binwrite(out, content)
         end
       end
 
