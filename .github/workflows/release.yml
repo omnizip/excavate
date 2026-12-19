@@ -128,18 +128,13 @@ jobs:
               --title "Release: bump excavate to ${VERSION}" \
               --body-file /tmp/bump-pr-body.md \
               --head "$BRANCH")
-            echo "Bump PR: $PR_URL (auto-merge enabled; waiting for its CI + merge)"
-            if ! gh pr merge --auto --squash "$PR_URL"; then
-              gh pr view "${PR_URL##*/}" --json state,mergeable --jq '"\(.state) mergeable=\(.mergeable)"'
-              if [ "$(gh pr view "${PR_URL##*/}" --json state --jq .state)" = "OPEN" ] &&
-                 [ "$(gh pr view "${PR_URL##*/}" --json mergeable --jq .mergeable)" = "MERGEABLE" ]; then
-                gh pr merge "${PR_URL##*/}" --squash
-              fi
-            fi
-
-            # Wait for the auto-merge to land. The merge's push cannot
-            # trigger this workflow (GITHUB_TOKEN events are suppressed),
-            # so this run continues the release itself.
+            echo "Bump PR: $PR_URL (waiting for its CI, then merging)"
+            # Auto-merge is not enabled on this repository
+            # (enablePullRequestAutoMerge is off), so poll the bump PR and
+            # merge it once its checks are green (mergeStateStatus CLEAN).
+            # The merge's push cannot trigger this workflow (GITHUB_TOKEN
+            # events are suppressed), so this run continues the release
+            # itself.
             PR_NUMBER=$(basename "$PR_URL")
             for i in $(seq 1 120); do
               STATE=$(gh pr view "$PR_NUMBER" --json state --jq .state)
@@ -148,6 +143,10 @@ jobs:
                 echo "Bump PR was closed without merging"
                 exit 1
               }
+              MERGE_STATE=$(gh pr view "$PR_NUMBER" --json mergeStateStatus --jq .mergeStateStatus)
+              if [ "$MERGE_STATE" = "CLEAN" ]; then
+                gh pr merge "$PR_NUMBER" --squash || true
+              fi
               sleep 30
             done
             [ "$STATE" = "MERGED" ] || {
