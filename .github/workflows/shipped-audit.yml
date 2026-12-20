@@ -1,0 +1,56 @@
+name: Shipped artifact audit
+
+# Replay the installed-gem smoke test through the PUBLISHED gem from
+# rubygems.org — not the repo checkout — on each platform runner. Proves
+# the precompiled platform gem installs and loads its native engine with
+# no Rust toolchain and no compilation (the parsanol shipped-audit
+# pattern). Runs after every successful Release and can be dispatched.
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shipped-audit
+  cancel-in-progress: false
+
+jobs:
+  gem:
+    name: gem (${{ matrix.platform }})
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, platform: x86_64-linux }
+          - { os: ubuntu-24.04-arm, platform: aarch64-linux }
+          - { os: macos-15, platform: arm64-darwin }
+          - { os: macos-15-intel, platform: x86_64-darwin }
+          - { os: windows-2025, platform: x64-mingw-ucrt }
+          - { os: windows-11-arm, platform: aarch64-mingw-ucrt }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+
+      - name: Install the published gem from rubygems.org
+        shell: bash
+        run: |
+          gem install excavate --no-document
+          gem list excavate
+
+      - name: Verify a precompiled platform gem was selected
+        shell: bash
+        run: |
+          ruby -e 'spec = Gem::Specification.find_by_name("excavate"); abort "FAIL: installed the source (ruby) gem: #{spec.full_name}" if spec.platform.to_s == "ruby"; puts "auditing shipped #{spec.full_name}"'
+
+      - name: Run the installed-gem smoke test
+        shell: bash
+        run: ruby .github/scripts/test_installed_gem.rb
